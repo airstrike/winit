@@ -1,5 +1,6 @@
 use std::cell::Cell;
 use std::rc::Rc;
+use std::time::Duration;
 
 use super::canvas::Common;
 use super::event;
@@ -74,7 +75,7 @@ impl PointerHandler {
         mut touch_handler: T,
     ) where
         M: 'static + FnMut(ModifiersState, i32, PhysicalPosition<f64>, MouseButton),
-        T: 'static + FnMut(ModifiersState, i32, PhysicalPosition<f64>, Force),
+        T: 'static + FnMut(ModifiersState, i32, PhysicalPosition<f64>, Force, Option<Duration>),
     {
         let window = canvas_common.window.clone();
         self.on_pointer_release =
@@ -87,6 +88,7 @@ impl PointerHandler {
                         event.pointer_id(),
                         event::mouse_position(&event).to_physical(super::scale_factor(&window)),
                         Force::Normalized(event.pressure() as f64),
+                        Duration::try_from_secs_f64(event.time_stamp() / 1000.).ok(),
                     ),
                     _ => mouse_handler(
                         modifiers,
@@ -106,7 +108,7 @@ impl PointerHandler {
         prevent_default: Rc<Cell<bool>>,
     ) where
         M: 'static + FnMut(ModifiersState, i32, PhysicalPosition<f64>, MouseButton),
-        T: 'static + FnMut(ModifiersState, i32, PhysicalPosition<f64>, Force),
+        T: 'static + FnMut(ModifiersState, i32, PhysicalPosition<f64>, Force, Option<Duration>),
     {
         let window = canvas_common.window.clone();
         let canvas = canvas_common.raw().clone();
@@ -129,6 +131,7 @@ impl PointerHandler {
                             event.pointer_id(),
                             event::mouse_position(&event).to_physical(super::scale_factor(&window)),
                             Force::Normalized(event.pressure() as f64),
+                            Duration::try_from_secs_f64(event.time_stamp() / 1000.).ok(),
                         );
                     },
                     _ => {
@@ -162,7 +165,11 @@ impl PointerHandler {
     ) where
         M: 'static + FnMut(ModifiersState, i32, &mut dyn Iterator<Item = PhysicalPosition<f64>>),
         T: 'static
-            + FnMut(ModifiersState, i32, &mut dyn Iterator<Item = (PhysicalPosition<f64>, Force)>),
+            + FnMut(
+                ModifiersState,
+                i32,
+                &mut dyn Iterator<Item = (PhysicalPosition<f64>, Force, Option<Duration>)>,
+            ),
         B: 'static + FnMut(ModifiersState, i32, PhysicalPosition<f64>, ButtonsState, MouseButton),
     {
         let window = canvas_common.window.clone();
@@ -203,6 +210,7 @@ impl PointerHandler {
                             (
                                 event::mouse_position(&event).to_physical(scale),
                                 Force::Normalized(event.pressure() as f64),
+                                Duration::try_from_secs_f64(event.time_stamp() / 1000.).ok(),
                             )
                         }),
                     ),
@@ -218,7 +226,7 @@ impl PointerHandler {
 
     pub fn on_touch_cancel<F>(&mut self, canvas_common: &Common, mut handler: F)
     where
-        F: 'static + FnMut(i32, PhysicalPosition<f64>, Force),
+        F: 'static + FnMut(i32, PhysicalPosition<f64>, Force, Option<Duration>),
     {
         let window = canvas_common.window.clone();
         self.on_touch_cancel =
@@ -228,6 +236,7 @@ impl PointerHandler {
                         event.pointer_id(),
                         event::mouse_position(&event).to_physical(super::scale_factor(&window)),
                         Force::Normalized(event.pressure() as f64),
+                        Duration::try_from_secs_f64(event.time_stamp() / 1000.).ok(),
                     );
                 }
             }));

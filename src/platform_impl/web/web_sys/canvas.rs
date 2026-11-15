@@ -2,6 +2,7 @@ use std::cell::Cell;
 use std::ops::Deref;
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use smol_str::SmolStr;
 use wasm_bindgen::closure::Closure;
@@ -332,7 +333,7 @@ impl Canvas {
     pub fn on_mouse_release<M, T>(&mut self, mouse_handler: M, touch_handler: T)
     where
         M: 'static + FnMut(ModifiersState, i32, PhysicalPosition<f64>, MouseButton),
-        T: 'static + FnMut(ModifiersState, i32, PhysicalPosition<f64>, Force),
+        T: 'static + FnMut(ModifiersState, i32, PhysicalPosition<f64>, Force, Option<Duration>),
     {
         self.pointer_handler.on_mouse_release(&self.common, mouse_handler, touch_handler)
     }
@@ -340,7 +341,7 @@ impl Canvas {
     pub fn on_mouse_press<M, T>(&mut self, mouse_handler: M, touch_handler: T)
     where
         M: 'static + FnMut(ModifiersState, i32, PhysicalPosition<f64>, MouseButton),
-        T: 'static + FnMut(ModifiersState, i32, PhysicalPosition<f64>, Force),
+        T: 'static + FnMut(ModifiersState, i32, PhysicalPosition<f64>, Force, Option<Duration>),
     {
         self.pointer_handler.on_mouse_press(
             &self.common,
@@ -354,7 +355,11 @@ impl Canvas {
     where
         M: 'static + FnMut(ModifiersState, i32, &mut dyn Iterator<Item = PhysicalPosition<f64>>),
         T: 'static
-            + FnMut(ModifiersState, i32, &mut dyn Iterator<Item = (PhysicalPosition<f64>, Force)>),
+            + FnMut(
+                ModifiersState,
+                i32,
+                &mut dyn Iterator<Item = (PhysicalPosition<f64>, Force, Option<Duration>)>,
+            ),
         B: 'static + FnMut(ModifiersState, i32, PhysicalPosition<f64>, ButtonsState, MouseButton),
     {
         self.pointer_handler.on_cursor_move(
@@ -368,7 +373,7 @@ impl Canvas {
 
     pub fn on_touch_cancel<F>(&mut self, handler: F)
     where
-        F: 'static + FnMut(i32, PhysicalPosition<f64>, Force),
+        F: 'static + FnMut(i32, PhysicalPosition<f64>, Force, Option<Duration>),
     {
         self.pointer_handler.on_touch_cancel(&self.common, handler)
     }

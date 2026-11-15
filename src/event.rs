@@ -36,6 +36,7 @@
 //! [`ControlFlow::WaitUntil`]: crate::event_loop::ControlFlow::WaitUntil
 use std::path::PathBuf;
 use std::sync::{Mutex, Weak};
+use std::time::Duration;
 #[cfg(not(web_platform))]
 use std::time::Instant;
 
@@ -855,6 +856,15 @@ pub enum TouchPhase {
 /// [`transform`]: https://developer.mozilla.org/en-US/docs/Web/CSS/transform
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Touch {
+    /// Original event time in a platform-defined monotonic clock domain.
+    ///
+    /// This is not the time the event was dispatched. Compare timestamps from
+    /// the same touch sequence; their epoch is not shared with `Instant`.
+    /// `None` means the backend does not expose the original event time.
+    ///
+    /// On Web this preserves each pointer event's `timeStamp`, including
+    /// individual samples returned by `getCoalescedEvents()`.
+    pub timestamp: Option<Duration>,
     pub device_id: DeviceId,
     pub phase: TouchPhase,
     pub location: PhysicalPosition<f64>,
@@ -1096,6 +1106,7 @@ mod tests {
                 with_window_event(TouchpadPressure { device_id: did, pressure: 0.0, stage: 0 });
                 with_window_event(AxisMotion { device_id: did, axis: 0, value: 0.0 });
                 with_window_event(Touch(event::Touch {
+                    timestamp: None,
                     device_id: did,
                     phase: event::TouchPhase::Started,
                     location: (0.0, 0.0).into(),
@@ -1185,6 +1196,7 @@ mod tests {
         HashSet::new().insert(event::Ime::Enabled);
 
         let _ = event::Touch {
+            timestamp: None,
             device_id: did,
             phase: event::TouchPhase::Started,
             location: (0.0, 0.0).into(),

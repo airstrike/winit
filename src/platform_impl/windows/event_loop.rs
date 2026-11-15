@@ -1963,6 +1963,7 @@ unsafe fn public_window_callback_inner(
                     userdata.send_event(Event::WindowEvent {
                         window_id: RootWindowId(WindowId(window)),
                         event: WindowEvent::Touch(Touch {
+                            timestamp: None,
                             phase: if util::has_flag(input.dwFlags, TOUCHEVENTF_DOWN) {
                                 TouchPhase::Started
                             } else if util::has_flag(input.dwFlags, TOUCHEVENTF_UP) {
@@ -2108,6 +2109,7 @@ unsafe fn public_window_callback_inner(
                     userdata.send_event(Event::WindowEvent {
                         window_id: RootWindowId(WindowId(window)),
                         event: WindowEvent::Touch(Touch {
+                            timestamp: None,
                             phase: if util::has_flag(pointer_info.pointerFlags, POINTER_FLAG_DOWN) {
                                 TouchPhase::Started
                             } else if util::has_flag(pointer_info.pointerFlags, POINTER_FLAG_UP) {

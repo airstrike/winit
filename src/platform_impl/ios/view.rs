@@ -522,6 +522,7 @@ impl WinitView {
             touch_events.push(EventWrapper::StaticEvent(Event::WindowEvent {
                 window_id: RootWindowId(window.id()),
                 event: WindowEvent::Touch(Touch {
+                    timestamp: None,
                     device_id: DEVICE_ID,
                     id: touch_id,
                     location: physical_location,

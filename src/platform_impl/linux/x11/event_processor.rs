@@ -1393,6 +1393,7 @@ impl EventProcessor {
             let event = Event::WindowEvent {
                 window_id,
                 event: WindowEvent::Touch(Touch {
+                    timestamp: None,
                     device_id: mkdid(xev.deviceid as xinput::DeviceId),
                     phase,
                     location,
