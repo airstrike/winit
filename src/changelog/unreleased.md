@@ -39,3 +39,7 @@ The migration guide could reference other migration examples in the current
 changelog entry.
 
 ## Unreleased
+
+### Added
+
+- Add `CustomCursor::from_rgba_scaled` for cursor images drawn at more than one pixel per point, implemented on macOS.

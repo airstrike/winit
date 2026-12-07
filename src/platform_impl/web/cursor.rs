@@ -41,9 +41,10 @@ impl CustomCursorSource {
         height: u16,
         hotspot_x: u16,
         hotspot_y: u16,
+        scale: f64,
     ) -> Result<CustomCursorSource, BadImage> {
         Ok(CustomCursorSource::Image(CursorImage::from_rgba(
-            rgba, width, height, hotspot_x, hotspot_y,
+            rgba, width, height, hotspot_x, hotspot_y, scale,
         )?))
     }
 }

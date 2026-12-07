@@ -99,6 +99,49 @@ impl CustomCursor {
                 height,
                 hotspot_x,
                 hotspot_y,
+                1.0,
+            )?,
+        })
+    }
+
+    /// Creates a new cursor from an rgba buffer drawn at `scale` pixels per point.
+    ///
+    /// `width`, `height` and the hotspot are in the image's pixels. The cursor shows at
+    /// `width / scale` by `height / scale` points, so an image drawn at twice its size with a
+    /// scale of `2.0` stays sharp on a Retina screen.
+    ///
+    /// The alpha channel is assumed to be **not** premultiplied.
+    ///
+    /// ## Platform-specific
+    ///
+    /// - **Windows / X11 / Wayland / Web:** The scale is ignored and the image shows at its pixel
+    ///   size.
+    pub fn from_rgba_scaled(
+        rgba: impl Into<Vec<u8>>,
+        width: u16,
+        height: u16,
+        hotspot_x: u16,
+        hotspot_y: u16,
+        scale: f64,
+    ) -> Result<CustomCursorSource, BadImage> {
+        let _span = tracing::debug_span!(
+            "winit::Cursor::from_rgba_scaled",
+            width,
+            height,
+            hotspot_x,
+            hotspot_y,
+            scale
+        )
+        .entered();
+
+        Ok(CustomCursorSource {
+            inner: PlatformCustomCursorSource::from_rgba(
+                rgba.into(),
+                width,
+                height,
+                hotspot_x,
+                hotspot_y,
+                scale,
             )?,
         })
     }
@@ -127,6 +170,8 @@ pub enum BadImage {
     DimensionsVsPixelCount { width: u16, height: u16, width_x_height: u64, pixel_count: u64 },
     /// Produced when the hotspot is outside the image bounds
     HotspotOutOfBounds { width: u16, height: u16, hotspot_x: u16, hotspot_y: u16 },
+    /// Produced when the scale isn't a finite number greater than zero.
+    InvalidScale { scale: f64 },
 }
 
 impl fmt::Display for BadImage {
@@ -155,6 +200,10 @@ impl fmt::Display for BadImage {
                 "The specified hotspot ({hotspot_x:?}, {hotspot_y:?}) is outside the image bounds \
                  ({width:?}x{height:?}).",
             ),
+            BadImage::InvalidScale { scale } => write!(
+                f,
+                "The specified scale ({scale:?}) isn't a finite number greater than zero.",
+            ),
         }
     }
 }
@@ -175,8 +224,9 @@ impl OnlyCursorImageSource {
         height: u16,
         hotspot_x: u16,
         hotspot_y: u16,
+        scale: f64,
     ) -> Result<Self, BadImage> {
-        CursorImage::from_rgba(rgba, width, height, hotspot_x, hotspot_y).map(Self)
+        CursorImage::from_rgba(rgba, width, height, hotspot_x, hotspot_y, scale).map(Self)
     }
 }
 
@@ -207,6 +257,8 @@ pub(crate) struct CursorImage {
     pub(crate) height: u16,
     pub(crate) hotspot_x: u16,
     pub(crate) hotspot_y: u16,
+    /// Pixels per point; the image shows at `width / scale` by `height / scale` points.
+    pub(crate) scale: f64,
 }
 
 impl CursorImage {
@@ -216,6 +268,7 @@ impl CursorImage {
         height: u16,
         hotspot_x: u16,
         hotspot_y: u16,
+        scale: f64,
     ) -> Result<Self, BadImage> {
         if width > MAX_CURSOR_SIZE || height > MAX_CURSOR_SIZE {
             return Err(BadImage::TooLarge { width, height });
@@ -240,7 +293,11 @@ impl CursorImage {
             return Err(BadImage::HotspotOutOfBounds { width, height, hotspot_x, hotspot_y });
         }
 
-        Ok(CursorImage { rgba, width, height, hotspot_x, hotspot_y })
+        if !(scale.is_finite() && scale > 0.0) {
+            return Err(BadImage::InvalidScale { scale });
+        }
+
+        Ok(CursorImage { rgba, width, height, hotspot_x, hotspot_y, scale })
     }
 }
 
@@ -256,8 +313,30 @@ impl NoCustomCursor {
         height: u16,
         hotspot_x: u16,
         hotspot_y: u16,
+        scale: f64,
     ) -> Result<Self, BadImage> {
-        CursorImage::from_rgba(rgba, width, height, hotspot_x, hotspot_y)?;
+        CursorImage::from_rgba(rgba, width, height, hotspot_x, hotspot_y, scale)?;
         Ok(Self)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn scaled_cursor_image_keeps_its_scale() {
+        let image = CursorImage::from_rgba(vec![0; 64 * 64 * 4], 64, 64, 30, 2, 2.0).unwrap();
+        assert_eq!((image.width, image.height), (64, 64));
+        assert_eq!((image.hotspot_x, image.hotspot_y), (30, 2));
+        assert_eq!(image.scale, 2.0);
+    }
+
+    #[test]
+    fn scale_must_be_finite_and_positive() {
+        for scale in [0.0, -1.0, f64::NAN, f64::INFINITY] {
+            let result = CursorImage::from_rgba(vec![0; 4], 1, 1, 0, 0, scale);
+            assert!(matches!(result, Err(BadImage::InvalidScale { .. })), "{scale}");
+        }
     }
 }

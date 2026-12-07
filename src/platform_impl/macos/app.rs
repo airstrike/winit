@@ -142,7 +142,7 @@ fn maybe_dispatch_device_event(delegate: &ApplicationDelegate, event: &NSEvent) 
 #[cfg(test)]
 mod tests {
     use objc2::rc::Retained;
-    use objc2::{define_class, msg_send, MainThreadOnly};
+    use objc2::{define_class, msg_send, ClassType, MainThreadOnly};
 
     use super::*;
 
